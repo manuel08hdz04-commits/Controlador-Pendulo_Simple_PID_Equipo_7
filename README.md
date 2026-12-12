@@ -21,7 +21,7 @@ corriente durante cada tipo de movimiento.
 ### Características principales
 
 - Control de velocidad
-- Control de aceleración (rampas)
+- Control de aceleración 
 - Control de posición
 - Secuencias de movimiento programadas
 - Sensor de corriente para medir el consumo del motor
@@ -161,8 +161,6 @@ que demanda. [Comenta los picos, por ejemplo en arranques o inversiones de giro.
 
 ### Posicion
 ![Gráfica de Posición](Imagenes/Posici%C3%B3n.jpeg)
-Comparación entre la posición de referencia y la posición real medida con el
-encoder.
 
 ### Demostración
 [Enlace al video de funcionamiento](https://drive.google.com/drive/folders/1PTVuMyjUV2uY_PtGUl1CQoZGMosqMimd?usp=sharing)
@@ -170,7 +168,7 @@ encoder.
 ## Autores
 
 - Victor Manuel Hernandez Ortega – [@manuel08hdz04-github](https://github.com/manuel08hdz04)
-- César Octavio Ríos Tinoco – [@CORT2004-github]((https://github.com/CORT2004))
+- César Octavio Ríos Tinoco – [@CORT2004-github](https://github.com/CORT2004)
   
 ## Licencia
 

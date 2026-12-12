@@ -14,6 +14,9 @@ el consumo de corriente.
 Diseñar e implementar un sistema de control para un motor DC que permita
 comparar el comportamiento esperado contra el real, y analizar el consumo de
 corriente durante cada tipo de movimiento.
+- **Posición inicial:** un láser y un receptor forman una barrera óptica. Cuando
+  el péndulo interrumpe el haz, el sistema detecta el origen y reinicia el
+  conteo del encoder a cero.
 
 ### Características principales
 
@@ -48,11 +51,14 @@ corriente durante cada tipo de movimiento.
 | Puente H [BTS7960 40A ] | 1 | Control de giro del motor y velocidad |
 | Fuente de alimentación [12v ] | 1 | Alimentación del motor |
 | Estructura del péndulo | 1 | Brazo y soporte mecánico |
+| Encoder incremental (canales A y B) | 1 | Acoplado al eje del motor; mide posición y velocidad |
 
 ## Software y dependencias
 
 - ESP-IDF versión 
 - VS Code + extensión de Espressif + teleplot (Visualizador de graficos)
+- Lenguaje: C++
+- Graficacion: Teleplot
 
 ## Compilación y carga
 
@@ -66,46 +72,40 @@ idf.py -p COMx flash monitor
 
 ## Conexiones
 
+### Driver de motor (BTS7960 / IBT-2)
+
 | Señal | Pin ESP32 | Conectado a |
 |---|---|---|
-| PWM | GPIO [ ] | Entrada de velocidad del driver (ENA / PWM) |
-| Dirección 1 | GPIO [ ] | Entrada IN1 del driver |
-| Dirección 2 | GPIO [ ] | Entrada IN2 del driver |
-| Encoder canal A | GPIO [ ] | Salida A del encoder |
-| Encoder canal B | GPIO [ ] | Salida B del encoder |
-| Sensor de corriente | GPIO [ ] (ADC) | Salida analógica del sensor [ACS712 / INA219] |
-| Sensor de posición inicial | GPIO [ ] | Salida del sensor de origen |
+| RPWM | GPIO 25 | RPWM del driver (giro en un sentido) |
+| LPWM | GPIO 26 | LPWM del driver (giro en sentido contrario) |
+| ENABLE | GPIO 27 | R_EN y L_EN del driver (habilitación) |
+
+### Encoder incremental
+
+| Señal | Pin ESP32 | Conectado a |
+|---|---|---|
+| Canal A | GPIO 32 | Salida A del encoder |
+| Canal B | GPIO 33 | Salida B del encoder |
+
+### Sensor de posición inicial (láser + receptor)
+
+| Señal | Pin ESP32 | Conectado a |
+|---|---|---|
+| Láser | GPIO 22 | Módulo láser (emisor) |
+| Receptor | GPIO 23 | Módulo receptor (detecta el haz) |
+
+### Indicador
+
+| Señal | Pin ESP32 | Conectado a |
+|---|---|---|
+| LED | GPIO 2 | LED integrado de la placa (activo en nivel alto) |
+
 | Alimentación lógica | 3.3 V / 5 V | VCC de sensores y encoder |
 | Tierra común | GND | GND del driver, sensores y fuente |
 
 > **Importante:** todas las tierras (GND) deben estar unidas para que las
 > señales tengan la misma referencia.
 
-// Laser KY-008
-#define PIN_LASER       22
-#define PIN_RECEPTOR    23
-
-// Puente H BTS7960 / IBT-2
-#define PIN_RPWM        25
-#define PIN_LPWM        26
-#define PIN_ENABLE      27
-
-// Encoder incremental
-#define PIN_ENC_A       32
-#define PIN_ENC_B       33
-
-// LED integrado
-#define PIN_LED         2
-#define LED_ACTIVO      1
-#define LASER_ACTIVE_LEVEL          0
-
-#define LASER_MUESTRAS              5
-#define LASER_INTERVALO_MS          2
-
-#define ADC_R_IS_CHANNEL        ADC_CHANNEL_6    // GPIO34
-#define ADC_L_IS_CHANNEL        ADC_CHANNEL_7    // GPIO35
-
-#define IS_ATTEN                ADC_ATTEN_DB_0
 
 ## Módulos de control
 
@@ -113,29 +113,46 @@ idf.py -p COMx flash monitor
 Este control p
 
 ### Control de aceleración
-Cómo se generaan
+
 
 ### Control de posición
-Se selecciona una posicion a la que se quiere dejar el pendulo y se queda en esa posicion
+Se selecciona una posicion a la que se quiere dejar el pendulo y se queda en esa posicion hasta que se seleccione otra indicacion u otra posición
 
 ### Control de secuencias
 Se tienen definidas diferentes secuencias de movimiento dentro de las cuales se incluye constante (Velocidad constante), rampa, trapezoidal, senoidal, escalonado, exponencial, gaussiano, sierra y ruido. 
 
 ### Control de Torque
+El torque se calcula mediante la datasheet del motor del cual utilizamos la relación entre el torque de bloqueo (Stall Torque) y la corriente de bloqueo (Stall Current).
 
-## Conexiones
+La fórmula es:
 
-| Señal | Pin ESP32 | Conectado a |
-|---|---|---|
-| PWM | GPIO X | Driver IN1 |
-| Dirección | GPIO X | Driver IN2 |
-| Encoder A | GPIO X | Encoder canal A |
+K_t= T_bloqueo/I_bloqueo
 
-(Opcional: agrega un diagrama de conexiones como imagen.)
+Lo que nos da con referencia a nuestro motor
+
 
 ## Resultados
 
-Capturas, gráficas de respuesta, fotos del montaje o un enlace a un video.
+El sistema grafica en tiempo real tres señales durante cada prueba:
+
+- **Movimiento esperado:** la referencia que el controlador intenta seguir.
+- **Movimiento real:** la posición o velocidad medida con el encoder.
+- **Consumo de corriente:** la corriente que demanda el motor.
+
+### PWM y Corriente
+![Gráfica de PWM y Corriente](imagenes/velocidad.png)
+
+### Corriente Referencia y Corriente Real
+![Gráfica de Corriente de referencia y Real](imagenes/aceleracion.png)
+
+### Torque Estimado y Torque de referencia
+![Gráfica de Torque Estimado y Torque de Referencia](imagenes/posicion.png)
+
+### Posicion
+![Gráfica de Posición](imagenes/secuencia.png)
+
+### Demostración
+[Enlace al video de funcionamiento](https://...)
 
 ## Autores
 
@@ -144,4 +161,4 @@ Capturas, gráficas de respuesta, fotos del montaje o un enlace a un video.
   
 ## Licencia
 
-MIT / uso académico / la que corresponda.
+Proyecto de uso academico

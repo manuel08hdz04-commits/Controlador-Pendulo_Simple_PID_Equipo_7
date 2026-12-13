@@ -21,7 +21,7 @@ corriente durante cada tipo de movimiento.
 ### Características principales
 
 - Control de velocidad
-- Control de aceleración (rampas)
+- Control de aceleración 
 - Control de posición
 - Secuencias de movimiento programadas
 - Sensor de corriente para medir el consumo del motor
@@ -110,7 +110,7 @@ idf.py -p COMx flash monitor
 ## Módulos de control
 
 ### Control de velocidad
-Este control p
+
 
 ### Control de aceleración
 
@@ -129,7 +129,15 @@ La fórmula es:
 K_t= T_bloqueo/I_bloqueo
 
 Lo que nos da con referencia a nuestro motor
+![Tabla de Nuestro motor](Imagenes/Tabla%20de%20trabajo%20del%20motor.jpeg)
 
+Convertir el torque a N·m
+
+5.2*0.0980665=0.5099 N m
+
+Calcular K_t
+
+K_t = 0.5099/2.2 = 0.2318 N·m/A
 
 ## Resultados
 
@@ -140,24 +148,27 @@ El sistema grafica en tiempo real tres señales durante cada prueba:
 - **Consumo de corriente:** la corriente que demanda el motor.
 
 ### PWM y Corriente
-![Gráfica de PWM y Corriente](imagenes/velocidad.png)
+![Gráfica de PWM y Corriente](Imagenes/PWM%20y%20corriente.jpeg)
+
+Relación entre el ciclo de trabajo del PWM aplicado al motor y la corriente
+que demanda. [Comenta los picos, por ejemplo en arranques o inversiones de giro.]
 
 ### Corriente Referencia y Corriente Real
-![Gráfica de Corriente de referencia y Real](imagenes/aceleracion.png)
+![Gráfica de Corriente de referencia y Real](Imagenes/Corriente%20de%20referencia%20y%20real.jpeg)
 
 ### Torque Estimado y Torque de referencia
-![Gráfica de Torque Estimado y Torque de Referencia](imagenes/posicion.png)
+![Gráfica de Torque Estimado y Torque de Referencia](Imagenes/Torque%20estimado%20y%20referencia.jpeg)
 
 ### Posicion
-![Gráfica de Posición](imagenes/secuencia.png)
+![Gráfica de Posición](Imagenes/Posici%C3%B3n.jpeg)
 
 ### Demostración
-[Enlace al video de funcionamiento](https://...)
+[Enlace al video de funcionamiento](https://drive.google.com/drive/folders/1PTVuMyjUV2uY_PtGUl1CQoZGMosqMimd?usp=sharing)
 
 ## Autores
 
 - Victor Manuel Hernandez Ortega – [@manuel08hdz04-github](https://github.com/manuel08hdz04)
-- César Octavio Ríos Tinoco – [@CORT2004-github]((https://github.com/CORT2004))
+- César Octavio Ríos Tinoco – [@CORT2004-github](https://github.com/CORT2004)
   
 ## Licencia
 

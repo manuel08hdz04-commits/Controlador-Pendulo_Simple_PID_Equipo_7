@@ -242,13 +242,34 @@
 // =====================================================
  
 // Constante de torque en el EJE DE SALIDA (N.m por amper).
-// *** VALOR ESTIMADO para un JGA25-370 de 12 V / 330 RPM (1:30):
-// ***   Ke ~ 12 V / (330*30 RPM) ~ 0.011 V.s/rad, x 30 de reduccion
-// ***   x ~0.7 de eficiencia del reductor ~ 0.23 N.m/A.
-// *** Calibralo con masa conocida (comando "calkt").
-#define KT_NM_POR_A             0.2318f
-#define KT_CALIBRADO            1        // pon 1 cuando ya lo calibraste
- 
+//
+// ORIGEN DEL VALOR (debe coincidir con lo que dice el README):
+//   KT_CALIBRADO = 0 -> Kt ESTIMADO a partir de la constante electrica
+//                       del motor (Ke) x reduccion x eficiencia.
+//                       NO esta medido con masa conocida.
+//   KT_CALIBRADO = 1 -> Kt MEDIDO con masa conocida. Ponlo en 1
+//                       SOLO si tienes la tabla de datos en el README.
+//
+// Datos del motor (etiqueta / datasheet del JGA25-370):
+#define MOTOR_V_NOM_V           12.0f     // V nominales
+#define MOTOR_RPM_VACIO         330.0f    // RPM en el EJE DE SALIDA, en vacio
+#define MOTOR_REDUCCION         30.0f     // relacion del reductor (1:30)
+
+// SUPUESTO: eficiencia del reductor (tipico 0.5 a 0.8). Es la mayor
+// fuente de incertidumbre. 0.6675 reproduce Kt = 0.2318.
+#define REDUCTOR_EFICIENCIA     0.6675f
+
+// Constante electrica del rotor: Ke = V / w_rotor  [V.s/rad]
+#define MOTOR_KE_V_S_RAD \
+    (MOTOR_V_NOM_V / (MOTOR_RPM_VACIO * MOTOR_REDUCCION * 2.0f * PI_F / 60.0f))
+
+// En un motor de CD, Kt(motor) = Ke (unidades SI). En el eje de salida:
+//   Kt_salida = Ke x reduccion x eficiencia   [N.m/A]
+#define KT_NM_POR_A \
+    (MOTOR_KE_V_S_RAD * MOTOR_REDUCCION * REDUCTOR_EFICIENCIA)
+
+#define KT_CALIBRADO            0
+
 // Corriente en vacio (friccion + engranes). tau = Kt * (I - I0).
 // 0 = tau = Kt * I tal cual (formula de la practica).
 #define I0_A_DEFECTO            0.0f
@@ -451,6 +472,7 @@ static volatile float corriente_lenta = 0.0f;    // filtro lento
  
 // Torque
 static volatile float kt_nm_a = KT_NM_POR_A;
+static const char *kt_origen = KT_CALIBRADO ? "medido" : "estimado (Ke)";
 static volatile float i0_a    = I0_A_DEFECTO;
 static volatile float tau_est_nm = 0.0f;
  
@@ -1539,14 +1561,14 @@ static void imprimir_estado(void)
     else if (modo == MODO_PWM) nombre_modo = "PWM FIJO";
  
     printf("[estado] modo=%s | secuencia=%s paso=%d/%d | ang=%.1f | "
-           "I=%.3f A | tau=%.4f N.m | Kt=%.4f I0=%.3f | "
+           "I=%.3f A | tau=%.4f N.m | Kt=%.4f [%s] I0=%.3f | "
            "vmax=%.0f cte=%.0f | escalar=%d\n",
            nombre_modo,
            seq_activa ? "EN CURSO" : "detenida",
            paso_actual + 1, seq_n,
            (float)angulo_actual,
            (float)corriente_a, (float)tau_est_nm,
-           (float)kt_nm_a, (float)i0_a,
+           (float)kt_nm_a, kt_origen, (float)i0_a,
            (float)rpm_prueba_max, (float)rpm_constante,
            (int)escalar_perfil);
 }
@@ -1597,7 +1619,8 @@ static void procesar_comando(const char *cmd)
             printf("[error] Kt fuera de rango (0.001 - 10 N.m/A)\n");
         } else {
             kt_nm_a = x;
-            printf("[ok] Kt = %.4f N.m/A\n", x);
+            kt_origen = "manual";
+            printf("[ok] Kt = %.4f N.m/A (manual)\n", x);
         }
  
     } else if (sscanf(cmd, "i0 %f", &x) == 1) {
@@ -1618,6 +1641,7 @@ static void procesar_comando(const char *cmd)
                    (float)corriente_lenta);
         } else {
             kt_nm_a = tau / i_neta;
+            kt_origen = "medido (calkt)";
             printf("[calkt] tau=%.4f N.m  I=%.3f A  ->  Kt=%.4f N.m/A "
                    "(aplicado)\n", tau, (float)corriente_lenta,
                    (float)kt_nm_a);
@@ -1753,9 +1777,14 @@ void app_main(void)
     printf("[secuencia cargada por defecto: escribe 'run']\n");
     imprimir_pasos(seq, seq_n);
  
-#if !KT_CALIBRADO
-    ESP_LOGW(TAG, "Kt = %.3f N.m/A es un valor de EJEMPLO: calibralo "
-                  "(comando calkt) o escribelo con 'kt X'", (float)kt_nm_a);
+#if KT_CALIBRADO
+    ESP_LOGI(TAG, "Kt = %.4f N.m/A (MEDIDO con masa conocida)",
+             (float)kt_nm_a);
+#else
+    ESP_LOGW(TAG, "Kt = %.4f N.m/A (ESTIMADO, NO medido): "
+                  "Ke=%.5f V.s/rad x reduccion %.0f x eficiencia %.3f",
+             (float)kt_nm_a, (float)MOTOR_KE_V_S_RAD,
+             (float)MOTOR_REDUCCION, (float)REDUCTOR_EFICIENCIA);
 #endif
  
     ESP_LOGI(TAG, "Iniciando control");
